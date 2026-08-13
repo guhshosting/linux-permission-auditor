@@ -1,0 +1,165 @@
+.TH LINUX-PERMISSION-AUDITOR 1 "August 2026" "linux-permission-auditor 1.0.0" "User Commands"
+.SH NAME
+linux-permission-auditor \- audit filesystem permissions, ownership, and special bits on Linux
+.SH SYNOPSIS
+.B linux-permission-auditor
+.RI [ COMMAND ]
+.RI [ PATH ]
+.RI [ OPTIONS ]
+.SH DESCRIPTION
+.B linux-permission-auditor
+is a read-only, Linux-only command-line utility that audits filesystem
+permissions, ownership, special permission bits (SUID/SGID/sticky), and
+POSIX ACLs. It identifies potentially dangerous or unusual permission
+configurations and explains why they matter, while carefully
+distinguishing genuinely concerning findings from normal Linux filesystem
+configuration.
+.PP
+It is
+.B completely read-only
+by default: it never modifies permissions, ownership, ACLs, or any other
+filesystem attribute. It performs no automatic remediation of any kind.
+.SH COMMANDS
+.TP
+.B audit \fR[\fIPATH\fR]
+Run a general permission/ownership audit and print a summary plus the
+full detail of CRITICAL and WARNING findings. Informational findings are
+counted but not expanded.
+.TP
+.B report \fR[\fIPATH\fR]
+Like \fBaudit\fR, but produce the complete report: every severity level in
+full detail, permission errors encountered during the scan, and the scan
+configuration used. Suitable for archiving or attaching to a review.
+.TP
+.B files \fR[\fIPATH\fR]
+Stream a raw inventory of every scanned file and directory with its
+ownership and permission metadata. Performs no severity analysis.
+.TP
+.B suid \fR[\fIPATH\fR]
+List every file with the SUID bit set beneath \fIPATH\fR, along with any
+related findings (unexpected ownership, group/other writability, or an
+unusual location).
+.TP
+.B sgid \fR[\fIPATH\fR]
+List every file or directory with the SGID bit set beneath \fIPATH\fR.
+SGID directories are annotated with a note about group-inheritance
+semantics for newly created files.
+.TP
+.B world-writable \fR[\fIPATH\fR]
+List world-writable files and directories beneath \fIPATH\fR, classifying
+each directory as an expected pattern (sticky bit present, or a
+recognized location such as \fI/tmp\fR) or a warning (sticky bit absent
+outside a recognized location).
+.TP
+.B version
+Print the version number and exit.
+.PP
+\fIPATH\fR defaults to \fB/\fR for all scan commands.
+.SH OPTIONS
+.TP
+.B \-\-follow\-symlinks
+Follow symlinked directories during traversal instead of treating each
+symlink as a leaf. Cycle-safe: a directory already visited (by device and
+inode) is not re-entered.
+.TP
+.B \-\-cross\-filesystem
+Descend into other mounted filesystems instead of stopping at mount
+boundaries (the default behavior is equivalent to \fBfind\fR(1)'s
+\fB\-xdev\fR).
+.TP
+.B \-\-exclude \fIPATH\fR
+Exclude \fIPATH\fR, and everything beneath it, from the scan. May be
+given multiple times. Always applied in addition to the built-in default
+exclusions (see \fBDEFAULT EXCLUSIONS\fR below).
+.TP
+.B \-\-format \fItext\fR|\fIjson\fR|\fImarkdown\fR
+Select the output format. Default is \fItext\fR.
+.TP
+.B \-\-output \fIFILE\fR
+Write output to \fIFILE\fR instead of standard output. Also disables
+color, matching the behavior of writing to a non-terminal.
+.TP
+.B \-\-verbose
+Print extra progress detail to standard error while scanning.
+.TP
+.B \-\-quiet
+Reduce informational detail in text output.
+.TP
+.B \-\-no\-color
+Disable ANSI color codes in text output. Color is also automatically
+disabled when standard output is not a terminal, or when \fB\-\-output\fR
+is used.
+.TP
+.B \-h, \-\-help
+Show help text. May be combined with a command, e.g.
+\fBlinux-permission-auditor suid \-\-help\fR, to show command-specific help.
+.TP
+.B \-\-version
+Show the version number and exit.
+.SH EXIT STATUS
+.TP
+.B 0
+The scan completed and found no CRITICAL or WARNING findings.
+.TP
+.B 1
+The scan completed and at least one CRITICAL or WARNING finding was
+detected.
+.TP
+.B 2
+A usage or argument error occurred (unknown command, invalid flag, or a
+flag missing its required value).
+.TP
+.B 3
+An environment or capability error occurred (for example, the root path
+does not exist or is not accessible, or the \fB\-\-output\fR file could
+not be opened for writing).
+.PP
+Permission-denied errors encountered while traversing subdirectories
+during a scan are recorded and reported in the output, but do not by
+themselves change the exit status \(em they represent an environmental
+limitation of the scan, not a finding requiring the user's attention.
+.SH DEFAULT EXCLUSIONS
+The following paths are always excluded from traversal, since they are
+pseudo-filesystems or highly dynamic locations where unusual permissions
+are expected and produce no actionable findings:
+.RS
+.IP \(bu 2
+/proc
+.IP \(bu 2
+/sys
+.IP \(bu 2
+/dev
+.IP \(bu 2
+/run
+.RE
+.PP
+Use \fB\-\-exclude\fR to add further exclusions.
+.SH EXAMPLES
+.TP
+Audit the whole filesystem (run as root or a user with sufficient read access):
+.B sudo linux-permission-auditor audit
+.TP
+Audit a specific application directory:
+.B linux-permission-auditor audit /opt/myapp
+.TP
+Produce a full JSON report for scripting:
+.B linux-permission-auditor report / \-\-format json \-\-output /tmp/report.json
+.TP
+List SUID binaries only:
+.B linux-permission-auditor suid /
+.SH NOTES
+.B linux-permission-auditor
+never automatically changes permissions, ownership, ACLs, or any other
+filesystem attribute. All remediation described in its recommendations
+must be applied manually and deliberately by an administrator using the
+appropriate standard tools (\fBchmod\fR(1), \fBchown\fR(1),
+\fBsetfacl\fR(1), etc.).
+.SH SEE ALSO
+.BR chmod (1),
+.BR chown (1),
+.BR find (1),
+.BR stat (1),
+.BR setfacl (1),
+.BR getfacl (1)
+.SH AUTHOR
+linux-permission-auditor contributors.

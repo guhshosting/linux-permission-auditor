@@ -1,0 +1,11 @@
+#!/usr/bin/make -f
+
+%:
+	dh $@
+
+override_dh_auto_configure:
+	dh_auto_configure -- -DLPA_BUILD_TESTS=OFF -DCMAKE_BUILD_TYPE=Release
+
+override_dh_auto_test:
+	# Tests are built and run separately during development (ctest);
+	# skipped during packaging since LPA_BUILD_TESTS=OFF above.

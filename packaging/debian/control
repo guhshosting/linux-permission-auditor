@@ -1,0 +1,22 @@
+Source: linux-permission-auditor
+Section: admin
+Priority: optional
+Maintainer: linux-permission-auditor contributors <noreply@example.com>
+Build-Depends: debhelper-compat (= 12), cmake (>= 3.16), g++ (>= 9), libacl1-dev
+Standards-Version: 4.6.0
+Homepage: https://example.com/linux-permission-auditor
+
+Package: linux-permission-auditor
+Architecture: any
+Depends: ${shlibs:Depends}, ${misc:Depends}
+Description: read-only Linux filesystem permission and ownership auditor
+ linux-permission-auditor is a read-only, Linux-only command-line utility
+ that audits filesystem permissions, ownership, special permission bits
+ (SUID/SGID/sticky), and POSIX ACLs. It ships with a real analysis engine
+ that distinguishes genuinely concerning findings from normal
+ configuration, rather than flagging every SUID binary or world-writable
+ path as dangerous.
+ .
+ It never modifies permissions, ownership, or ACLs, has no daemon or
+ background service component, and produces text, JSON, or Markdown
+ output suitable for both interactive use and scripting.
